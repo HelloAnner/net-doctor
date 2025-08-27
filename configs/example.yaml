@@ -1,0 +1,117 @@
+# Net-Doctor 示例配置文件
+# 版本: 1.0.0
+# 描述: 这是一个完整的Net-Doctor配置示例，展示了所有支持的探针类型
+
+# 全局设置
+global:
+  log_level: "info"  # 日志级别: debug, info, warn, error
+  log_file: "/var/log/net-doctor.log"  # 日志文件路径，留空则输出到控制台
+
+# 目标列表，可以在探针中通过名称引用
+targets:
+  - name: "mysql-production"
+    address: "10.0.1.100:3306"  # 生产环境MySQL
+    
+  - name: "redis-cache"
+    address: "10.0.1.101:6379"  # Redis缓存服务器
+    
+  - name: "api-gateway"
+    address: "10.0.1.200:8080"  # API网关
+
+# 探针列表，定义所有要运行的探测任务
+probes:
+  # 探针1: 模拟MySQL长时间空闲连接问题
+  - name: "mysql_idle_connection"
+    type: "long_tcp"
+    enabled: true
+    target: "mysql-production"
+    params:
+      connections: 5           # 并发连接数
+      connect_timeout: "5s"    # 连接超时时间
+      idle_duration: "10m"     # 空闲时间（核心参数）
+      probe_data: "SELECT 1"   # 探测数据（MySQL ping命令）
+      probe_timeout: "15s"     # 探测超时时间
+
+  # 探针2: MySQL基础连通性检查
+  - name: "mysql_connectivity"
+    type: "tcp_dial"
+    enabled: true
+    target: "mysql-production"
+    params:
+      interval: "2s"          # 检查间隔
+      timeout: "1s"           # 连接超时
+
+  # 探针3: Redis连通性检查
+  - name: "redis_connectivity"
+    type: "tcp_dial"
+    enabled: true
+    target: "redis-cache"
+    params:
+      interval: "2s"
+      timeout: "1s"
+
+  # 探针4: API网关连通性检查
+  - name: "api_gateway_connectivity"
+    type: "tcp_dial"
+    enabled: true
+    target: "api-gateway"
+    params:
+      interval: "1s"
+      timeout: "500ms"        # API网关应该响应更快
+
+  # 探针5: DNS解析稳定性监控
+  - name: "dns_internal_service"
+    type: "dns_resolve"
+    enabled: true
+    target_host: "internal-api.example.com"  # 内部服务域名
+    params:
+      interval: "30s"         # DNS检查不需要太频繁
+
+  # 探针6: 外部DNS解析监控
+  - name: "dns_external_check"
+    type: "dns_resolve"
+    enabled: true
+    target_host: "google.com"  # 外部知名域名
+    params:
+      interval: "1m"
+
+  # 探针7: 网络质量测试（需要服务端支持echo协议）
+  - name: "network_quality_to_api"
+    type: "packet_echo"
+    enabled: false            # 默认禁用，需要时开启
+    target: "api-gateway"
+    params:
+      interval: "5s"
+      packet_size_kb: 1       # 1KB测试数据包
+      timeout: "2s"
+
+  # 探针8: 模拟应用连接池行为
+  - name: "app_connection_pool_simulation"
+    type: "long_tcp"
+    enabled: true
+    target: "mysql-production"
+    params:
+      connections: 10         # 模拟连接池大小
+      connect_timeout: "3s"
+      idle_duration: "5m"     # 应用连接池典型空闲时间
+      probe_data: ""          # 不发送特定数据，只检查连接状态
+      probe_timeout: "10s"
+
+  # 探针9: 高频监控（用于关键服务）
+  - name: "critical_service_monitoring"
+    type: "tcp_dial"
+    enabled: true
+    target: "api-gateway"
+    params:
+      interval: "500ms"       # 非常高频率的检查
+      timeout: "200ms"        # 要求非常快的响应
+
+# 配置说明:
+# 1. 可以根据实际环境修改targets中的地址
+# 2. enabled字段控制探针是否启用
+# 3. 时间格式支持: "500ms", "2s", "1m", "1h"等
+# 4. long_tcp探针的idle_duration是关键参数，应根据实际网络环境调整
+# 5. DNS探针不需要targets列表，直接使用target_host指定域名
+
+# 使用方式:
+# ./net-doctor --config configs/example.yaml

@@ -1,0 +1,69 @@
+# Net-Doctor 全功能测试配置
+global:
+  log_level: "info"
+  log_file: "/tmp/net-doctor-test.log"
+
+targets:
+  - name: "test-http"
+    address: "httpbin.org:80"
+  
+  - name: "test-https"
+    address: "httpbin.org:443"
+  
+  - name: "test-dns"
+    address: "8.8.8.8:53"
+
+probes:
+  # TCP连通性测试
+  - name: "http_connectivity"
+    type: "tcp_dial"
+    enabled: true
+    target: "test-http"
+    params:
+      interval: "2s"
+      timeout: "1s"
+
+  - name: "https_connectivity"
+    type: "tcp_dial"
+    enabled: true
+    target: "test-https"
+    params:
+      interval: "2s"
+      timeout: "1s"
+
+  # DNS解析测试
+  - name: "google_dns_resolve"
+    type: "dns_resolve"
+    enabled: true
+    target_host: "google.com"
+    params:
+      interval: "30s"
+
+  - name: "github_dns_resolve"
+    type: "dns_resolve"
+    enabled: true
+    target_host: "github.com"
+    params:
+      interval: "30s"
+
+  # 长连接测试（模拟HTTP Keep-Alive）
+  - name: "http_long_connection"
+    type: "long_tcp"
+    enabled: true
+    target: "test-http"
+    params:
+      connections: 3
+      connect_timeout: "3s"
+      idle_duration: "1m"
+      probe_data: "GET / HTTP/1.1\r\nHost: httpbin.org\r\nConnection: keep-alive\r\n\r\n"
+      probe_timeout: "5s"
+
+  # 网络质量测试（需要服务端支持echo）
+  - name: "network_quality_test"
+    type: "packet_echo"
+    enabled: false  # 默认禁用，需要特定服务支持
+    target: "test-http"
+    params:
+      interval: "5s"
+      packet_size_kb: 1
+      timeout: "3s"
