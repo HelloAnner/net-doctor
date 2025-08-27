@@ -16,6 +16,9 @@ func LoadConfig(configFile string, args []string, cmd *cobra.Command) (*Config, 
 	// 设置默认值
 	setDefaults(v)
 	
+	// 绑定命令行参数（必须在处理参数前绑定）
+	bindCommandLineFlags(v, cmd)
+	
 	// 处理命令行参数
 	if len(args) > 0 {
 		// 如果提供了目标地址参数，创建默认配置
@@ -31,9 +34,6 @@ func LoadConfig(configFile string, args []string, cmd *cobra.Command) (*Config, 
 			return nil, fmt.Errorf("读取配置文件失败: %v", err)
 		}
 	}
-	
-	// 绑定命令行参数
-	bindCommandLineFlags(v, cmd)
 	
 	// 解析配置到结构体
 	var cfg Config
